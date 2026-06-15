@@ -69,7 +69,7 @@ class CustomBankClearance(BankClearance):
 					)
 
 					if not is_cleared:
-						# نیازی به ارسال مبلغ از جدول نیست، از خود pe می‌خونیم
+
 						self.create_clearance_gl_entries(pe, row.clearance_date)
 
 	def create_clearance_gl_entries(self, pe, clearance_date):
@@ -86,20 +86,19 @@ class CustomBankClearance(BankClearance):
 		final_bank_account = bank_account_info.account
 		interim_account = pe.paid_from
 
-		# 👈 گرفتن قطعی مبلغ پایه چک (ضد هک و ضد صفر شدن)
+
 		amount = pe.base_paid_amount or pe.paid_amount
 
 		cheque_no = pe.reference_no or pe.cheque_no or "N/A"
 		remarks_text = _("برداشت وجه بابت اسناد پرداختنی شماره {0} [Clear FDP]").format(cheque_no)
 
-		# ردیف اول سند: بدهکار کردن حساب واسط
 		debit_entry = frappe.get_doc({
 			"doctype": "GL Entry",
 			"account": interim_account,
 			"debit": amount,
-			"debit_in_account_currency": amount,  # 👈 کلید حل مشکل 0.00
+			"debit_in_account_currency": amount,
 			"credit": 0,
-			"credit_in_account_currency": 0,  # 👈 کلید حل مشکل 0.00
+			"credit_in_account_currency": 0,
 			"voucher_type": "Payment Entry",
 			"voucher_no": pe.name,
 			"reference_type": "Payment Entry",
@@ -111,14 +110,13 @@ class CustomBankClearance(BankClearance):
 		})
 		debit_entry.insert(ignore_permissions=True)
 
-		# ردیف دوم سند: بستانکار کردن حساب بانک اصلی
 		credit_entry = frappe.get_doc({
 			"doctype": "GL Entry",
 			"account": final_bank_account,
 			"debit": 0,
-			"debit_in_account_currency": 0,  # 👈 کلید حل مشکل 0.00
+			"debit_in_account_currency": 0,
 			"credit": amount,
-			"credit_in_account_currency": amount,  # 👈 کلید حل مشکل 0.00
+			"credit_in_account_currency": amount,
 			"voucher_type": "Payment Entry",
 			"voucher_no": pe.name,
 			"reference_type": "Payment Entry",
